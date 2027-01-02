@@ -49,7 +49,7 @@ jobs:
           git commit -m "Propose GDD mirror sync from Notion"
           git push origin notion-sync --force
           PR_NUMBER=$(gh pr list --base main --head notion-sync --state open --json number --jq '.[0].number // empty')
-          BODY=$(cat <<\x27EOF\x27
+          BODY=$(cat <<'EOF'
 Automated proposal generated from the canonical Notion GDD.
 
 This pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth.
