@@ -1,0 +1,57 @@
+name: Propose Notion GDD mirror update
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: notion-gdd-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out canonical mirror branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Render latest Notion GDD
+        env:
+          NOTION_TOKEN: \${{ secrets.NOTION_TOKEN }}
+          NOTION_PAGE_ID: \${{ vars.NOTION_PAGE_ID }}
+        run: node scripts/sync-notion.mjs
+
+      - name: Create or update review pull request
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B notion-sync
+          git add index.md
+          if git diff --cached --quiet; then
+            echo "No Notion content changes detected."
+            exit 0
+          fi
+          git commit -m "Propose GDD mirror sync from Notion"
+          git push origin notion-sync --force
+          PR_NUMBER=$(gh pr list --base main --head notion-sync --state open --json number --jq '.[0].number // empty')
+          BODY="Automated proposal generated from the canonical Notion GDD.\n\nThis pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth."
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr edit "$PR_NUMBER" --title "Review GDD mirror sync from Notion" --body "$BODY"
+          else
+            gh pr create --base main --head notion-sync --title "Review GDD mirror sync from Notion" --body "$BODY"
+          fi
