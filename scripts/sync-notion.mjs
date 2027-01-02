@@ -78,6 +78,9 @@ async function renderBlocks(blocks) {
 		const text = inlineText(data.rich_text || data.title || []);
 		const listType = type === "bulleted_list_item" ? "bulleted" :
 			(type === "numbered_list_item" ? "numbered" : null);
+		const previousListType = output.length ? output[output.length - 1].listType : null;
+		const orderedListNumber = listType === "numbered" ?
+			(previousListType === "numbered" ? output[output.length - 1].orderedListNumber + 1 : 1) : 0;
 		let rendered = "";
 		switch (type) {
 			case "heading_1": rendered = "# " + text; break;
@@ -85,7 +88,7 @@ async function renderBlocks(blocks) {
 			case "heading_3": rendered = "### " + text; break;
 			case "paragraph": rendered = text; break;
 			case "bulleted_list_item": rendered = "- " + text; break;
-			case "numbered_list_item": rendered = "1. " + text; break;
+			case "numbered_list_item": rendered = orderedListNumber + ". " + text; break;
 			case "quote": rendered = "> " + text; break;
 			case "callout": rendered = "> " + ((data.icon && data.icon.emoji) ? data.icon.emoji + " " : "") + text; break;
 			case "code": {
@@ -144,7 +147,7 @@ async function renderBlocks(blocks) {
 				else rendered += "\n\n" + childText;
 			}
 		}
-		if (rendered) output.push({ text: rendered, listType });
+		if (rendered) output.push({ text: rendered, listType, orderedListNumber });
 	}
 	const lines = [];
 	for (let i = 0; i < output.length; i++) {
