@@ -39,8 +39,9 @@ async function getChildren(blockId) {
 }
 
 function isFilePathText(value) {
-	return /(?:^|\\/)res:\/\//i.test(value) ||
-		/\\.(gd|tscn|tres|scn|json|cfg|ini|png|jpe?g|webp|svg|wav|ogg|mp3)$/i.test(value.trim());
+	const trimmed = value.trim();
+	return trimmed.includes("res://") ||
+		/\\.(gd|tscn|tres|scn|json|cfg|ini|png|jpe?g|webp|svg|wav|ogg|mp3)$/i.test(trimmed);
 }
 
 function inlineText(items = []) {
