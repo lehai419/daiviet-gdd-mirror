@@ -49,12 +49,9 @@ jobs:
           git commit -m "Propose GDD mirror sync from Notion"
           git push origin notion-sync --force
           PR_NUMBER=$(gh pr list --base main --head notion-sync --state open --json number --jq '.[0].number // empty')
-          BODY=$(cat <<'EOF'
-          Automated proposal generated from the canonical Notion GDD.
-          
-          This pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth.
-          EOF
-          )
+          BODY=$(printf '%s\n\n%s' \
+            "Automated proposal generated from the canonical Notion GDD." \
+            "This pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth.")
           if [ -n "$PR_NUMBER" ]; then
             gh pr edit "$PR_NUMBER" --title "Review GDD mirror sync from Notion" --body "$BODY"
           else
