@@ -29,13 +29,13 @@ jobs:
 
       - name: Render latest Notion GDD
         env:
-          NOTION_TOKEN: \${{ secrets.NOTION_TOKEN }}
-          NOTION_PAGE_ID: \${{ vars.NOTION_PAGE_ID }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PAGE_ID: ${{ vars.NOTION_PAGE_ID }}
         run: node scripts/sync-notion.mjs
 
       - name: Create or update review pull request
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -49,7 +49,12 @@ jobs:
           git commit -m "Propose GDD mirror sync from Notion"
           git push origin notion-sync --force
           PR_NUMBER=$(gh pr list --base main --head notion-sync --state open --json number --jq '.[0].number // empty')
-          BODY="Automated proposal generated from the canonical Notion GDD.\n\nThis pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth."
+          BODY=$(cat <<\x27EOF\x27
+Automated proposal generated from the canonical Notion GDD.
+
+This pull request does not publish automatically. Review the diff and merge only after the project owner approves the content. Notion remains the source of truth.
+EOF
+)
           if [ -n "$PR_NUMBER" ]; then
             gh pr edit "$PR_NUMBER" --title "Review GDD mirror sync from Notion" --body "$BODY"
           else
