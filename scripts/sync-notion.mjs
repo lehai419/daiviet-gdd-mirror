@@ -39,9 +39,9 @@ async function getChildren(blockId) {
 }
 
 function isFilePathText(value) {
-	const trimmed = value.trim();
-	return trimmed.includes("res://") ||
-		/\\.(gd|tscn|tres|scn|json|cfg|ini|png|jpe?g|webp|svg|wav|ogg|mp3)$/i.test(trimmed);
+	const trimmed = value.trim().toLowerCase();
+	const fileExtensions = [".gd", ".tscn", ".tres", ".scn", ".json", ".cfg", ".ini", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".wav", ".ogg", ".mp3"];
+	return trimmed.includes("res://") || fileExtensions.some(extension => trimmed.endsWith(extension));
 }
 
 function inlineText(items = []) {
