@@ -38,6 +38,11 @@ async function getChildren(blockId) {
 	return all;
 }
 
+function isFilePathText(value) {
+	return /(?:^|\\/)res:\/\//i.test(value) ||
+		/\\.(gd|tscn|tres|scn|json|cfg|ini|png|jpe?g|webp|svg|wav|ogg|mp3)$/i.test(value.trim());
+}
+
 function inlineText(items = []) {
 	return items.map((item) => {
 		let value = item.plain_text || (item.text && item.text.content) || "";
@@ -49,8 +54,10 @@ function inlineText(items = []) {
 			if (annotations.strikethrough) value = "~~" + value + "~~";
 			if (annotations.underline) value = "<u>" + value + "</u>";
 		}
-		const href = item.href || (item.text && item.text.link && item.text.link.url) || (item.mention && item.mention.url);
-		if (href) value = "[" + value + "](" + href + ")";
+		// Use explicit Notion links only. The API's computed href can turn plain
+		// project filenames (for example CampaignManager.gd) into bogus URLs.
+		const href = (item.text && item.text.link && item.text.link.url) || (item.mention && item.mention.url);
+		if (href && !isFilePathText(value)) value = "[" + value + "](" + href + ")";
 		return value;
 	}).join("");
 }
@@ -68,6 +75,8 @@ async function renderBlocks(blocks) {
 		const type = block.type;
 		const data = block[type] || {};
 		const text = inlineText(data.rich_text || data.title || []);
+		const listType = type === "bulleted_list_item" ? "bulleted" :
+			(type === "numbered_list_item" ? "numbered" : null);
 		let rendered = "";
 		switch (type) {
 			case "heading_1": rendered = "# " + text; break;
@@ -125,14 +134,27 @@ async function renderBlocks(blocks) {
 				break;
 			default: rendered = text || ""; break;
 		}
-		if (rendered) output.push(rendered);
 		if (block.has_children && type !== "table") {
 			const children = await getChildren(block.id);
 			const childText = await renderBlocks(children);
-			if (childText) output.push(type === "toggle" ? childText + "\n</details>" : childText);
+			if (childText) {
+				if (type === "toggle") rendered += "\n" + childText + "\n</details>";
+				else if (listType) rendered += "\n" + childText.split("\n").map(line => "\t" + line).join("\n");
+				else rendered += "\n\n" + childText;
+			}
 		}
+		if (rendered) output.push({ text: rendered, listType });
 	}
-	return output.join("\n\n");
+	const lines = [];
+	for (let i = 0; i < output.length; i++) {
+		if (i > 0) {
+			const previous = output[i - 1];
+			const current = output[i];
+			lines.push(previous.listType && previous.listType === current.listType ? "\n" : "\n\n");
+		}
+		lines.push(output[i].text);
+	}
+	return lines.join("");
 }
 
 const page = await notionGet("pages/" + pageId);
